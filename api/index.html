@@ -2,66 +2,69 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0,viewport-fit=cover">
-<title>进入页面</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=0">
+<title>正在打开…</title>
 <style>
-  body{margin:0;background:#f2f6fc;font-family:-apple-system,sans-serif;}
-  .card{max-width:420px;margin:8% auto 0;background:#fff;border-radius:14px;padding:28px 22px;box-shadow:0 4px 18px rgba(0,0,0,.08);}
-  h2{margin:0 0 14px;font-size:20px;color:#222;text-align:center;}
-  p{margin:6px 0;font-size:15px;color:#555;line-height:1.7;}
-  .step{color:#12b7f5;font-weight:bold;}
-  .urlbox{margin:14px 0;padding:10px;background:#f5f7fa;border-radius:8px;font-size:13px;color:#666;word-break:break-all;}
-  .btn{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:13px 0;text-align:center;border-radius:24px;font-size:17px;text-decoration:none;}
-  .btn-main{background:#12b7f5;color:#fff;border:none;}
-  .btn-sub{background:#eef4ff;color:#12b7f5;border:1px solid #bcdcff;}
-  #ok{color:#3cb371;font-size:14px;text-align:center;margin-top:10px;display:none;}
+body{margin:0;background:#f2f6fc;font-family:-apple-system,sans-serif}
+.card{max-width:420px;margin:12% auto 0;background:#fff;border-radius:14px;padding:26px 22px;box-shadow:0 4px 18px rgba(0,0,0,.08);text-align:center}
+h2{margin:0 0 12px;font-size:20px;color:#222}
+p{margin:8px 0;font-size:15px;color:#555;line-height:1.7}
+.step{color:#12b7f5;font-weight:bold}
+.btn{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:13px 0;text-align:center;border-radius:24px;font-size:17px;text-decoration:none;background:#12b7f5;color:#fff;border:none}
+.urlbox{margin:10px 0;padding:10px;background:#f5f7fa;border-radius:8px;font-size:13px;color:#666;word-break:break-all;text-align:left}
+.ios-tips{display:none;text-align:left}
 </style>
 </head>
 <body>
 <div class="card">
-  <h2>安全提示</h2>
-  <div id="qqTips" style="display:none">
-    <p>当前在 QQ/微信内，无法直接打开目标页面，请用以下任一方法：</p>
-    <p><span class="step">方法一（推荐）：</span>点右上角 <span class="step">⋯</span> → 选 <b>「在浏览器打开」</b>，页面会自动进入。</p>
-    <p><span class="step">方法二：</span>先复制链接，再打开任意浏览器，粘贴访问：</p>
+  <h2>正在打开目标页面…</h2>
+  <div id="androidArea">
+    <p>即将弹出「使用以下方式打开」<br>请选择任意浏览器进入</p>
+  </div>
+  <div id="iosTips" class="ios-tips">
+    <p><span class="step">方法一：</span>点右上角 <span class="step">⋯</span> → 选「<b>在 Safari 中打开</b>」</p>
+    <p><span class="step">方法二：</span>复制下面链接，去 Safari 粘贴访问：</p>
     <div class="urlbox" id="showUrl"></div>
-    <button class="btn btn-main" id="copyBtn">一键复制链接</button>
-    <div id="ok">✅ 已复制，请去浏览器粘贴打开</div>
   </div>
-  <div id="normalTips" style="display:none">
-    <p>正在跳转，请稍候…</p>
-    <a class="btn btn-sub" id="goBtn" href="#">如未跳转，点此进入</a>
-  </div>
+  <button class="btn" id="tryBtn">重新尝试打开</button>
 </div>
 <script>
-(function(){
+(function () {
   var s = window.location.search || '';
   var i = s.indexOf('url=');
   var t = '';
   if (i > -1) { t = s.substring(i + 4); }
   if (t.indexOf('%') > -1) { try { t = decodeURIComponent(t); } catch (e) {} }
-  if (!t) { document.body.innerHTML = '<div class="card"><h2>参数缺失</h2><p>请使用客服发送的完整链接。</p></div>'; return; }
-  var ua = navigator.userAgent.toLowerCase();
-  var inQQ = ua.indexOf('qq') != -1;
-  var inWx = ua.indexOf('micromessenger') != -1;
-  if (inQQ || inWx) {
-    document.getElementById('qqTips').style.display = 'block';
-    document.getElementById('showUrl').innerHTML = t;
-    document.getElementById('copyBtn').onclick = function () {
-      var ta = document.createElement('textarea');
-      ta.value = t;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); document.getElementById('ok').style.display = 'block'; } catch (e) {}
-      document.body.removeChild(ta);
-    };
-  } else {
-    document.getElementById('normalTips').style.display = 'block';
-    document.getElementById('goBtn').href = t;
-    setTimeout(function(){ window.location.href = t; }, 300);
+  if (!t) {
+    document.body.innerHTML = '<div class="card"><h2>参数缺失</h2><p>请使用客服发送的完整链接。</p></div>';
+    return;
   }
+  var ua = navigator.userAgent;
+  var isAndroid = /android/i.test(ua);
+  var isIOS = /iphone|ipad|ipod/i.test(ua);
+  var inQQ = /qq\/|micromessenger/i.test(ua);
+  document.getElementById('showUrl').textContent = t;
+
+  function fire() {
+    if (!inQQ) { window.location.href = t; return; }
+    if (isAndroid) {
+      // 关键：不带 package= 参数 → 系统弹出"使用以下方式打开"卡片
+      var stripped = t.replace(/^https?:\/\//, '');
+      window.location.href = 'intent://' + stripped + '#Intent;scheme=https;end';
+    } else if (isIOS) {
+      // iOS 先尝试 safari-https scheme，失败则显示手动指引
+      var s2 = t.replace(/^https?:\/\//, '');
+      window.location.href = 'safari-https://' + s2;
+      setTimeout(function () {
+        document.getElementById('iosTips').style.display = 'block';
+        document.getElementById('androidArea').style.display = 'none';
+      }, 1200);
+    } else {
+      window.location.href = t;
+    }
+  }
+  document.getElementById('tryBtn').onclick = fire;
+  setTimeout(fire, 400);
 })();
 </script>
 </body>
