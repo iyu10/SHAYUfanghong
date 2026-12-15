@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=0">
 <title>正在打开…</title>
+<script src="https://open.mobile.qq.com/sdk/qqapi.js?_bid=152"></script>
 <style>
 body{margin:0;background:#f2f6fc;font-family:-apple-system,sans-serif}
 .card{max-width:420px;margin:10% auto 0;background:#fff;border-radius:14px;padding:26px 22px;box-shadow:0 4px 18px rgba(0,0,0,.08);text-align:center}
@@ -12,19 +13,20 @@ p{margin:6px 0;font-size:14px;color:#666;line-height:1.7}
 .status{color:#12b7f5;font-weight:bold;font-size:15px;margin:12px 0}
 .btn{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:13px 0;text-align:center;border-radius:24px;font-size:17px;text-decoration:none;background:#12b7f5;color:#fff;border:none}
 .btn2{background:#eef4ff;color:#12b7f5;border:1px solid #bcdcff;font-size:15px}
-.urlbox{margin:10px 0;padding:10px;background:#f5f7fa;border-radius:8px;font-size:12px;color:#666;word-break:break-all;text-align:left}
-#ok{color:#3cb371;font-size:13px;margin-top:8px;display:none}
+.arrow{font-size:40px;color:#12b7f5;margin:8px 0;animation:bounce 1.4s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.guide{font-size:16px;color:#222;margin-top:4px}
+.guide b{color:#12b7f5}
 </style>
 </head>
 <body>
 <div class="card">
   <h2>正在打开目标页面…</h2>
-  <div class="status" id="status">正在唤起浏览器…</div>
-  <p>如未自动打开,请点上方按钮,或点击右上角 ⋯ → 在浏览器打开</p>
-  <button class="btn" id="tryBtn">🚀 一键跳转到浏览器打开</button>
-  <button class="btn btn2" id="copyBtn">📋 复制链接,手动打开</button>
-  <div class="urlbox" id="showUrl"></div>
-  <div id="ok">✅ 已复制,去浏览器粘贴访问</div>
+  <div class="status" id="status">正在唤起系统浏览器…</div>
+  <div class="arrow">⬆️</div>
+  <div class="guide">如未自动跳转,请点右上角 <b>⋯</b> → <b>在浏览器打开</b></div>
+  <button class="btn" id="tryBtn">🚀 一键跳转到浏览器</button>
+  <button class="btn btn2" id="copyBtn">📋 复制链接手动打开</button>
 </div>
 <script>
 (function(){
@@ -37,61 +39,64 @@ p{margin:6px 0;font-size:14px;color:#666;line-height:1.7}
     document.body.innerHTML = '<div class="card"><h2>参数缺失</h2><p>请使用客服发送的完整链接。</p></div>';
     return;
   }
-  document.getElementById('showUrl').textContent = t;
   var ua = navigator.userAgent;
-  var isAndroid = /android/i.test(ua);
-  var inQQ = /qq\//i.test(ua);
-  var inWx = /micromessenger/i.test(ua);
+  var isQQ = /qq\//i.test(ua);
+  var isWx = /micromessenger/i.test(ua);
 
-  // 多浏览器 scheme 轮询表(按主流度排序)
-  var schemes = [
-    { name: 'QQ浏览器', url: 'mttbrowser://url=' + encodeURIComponent(t) },
-    { name: 'UC浏览器', url: 'ucbrowser://' + t.replace(/^https?:\/\//, '') },
-    { name: '夸克浏览器', url: 'quark://browser?target=' + encodeURIComponent(t) },
-    { name: '小米浏览器', url: 'mibrowser:' + t },
-    { name: 'Chrome', url: 'googlechrome://browse?url=' + encodeURIComponent(t) },
-    { name: '百度浏览器', url: 'baiduboxapp://browse?url=' + encodeURIComponent(t) },
-    { name: '华为浏览器', url: 'huaweibrowser://target=' + encodeURIComponent(t) },
-    { name: 'OPPO浏览器', url: 'oppobrowser://web?target=' + encodeURIComponent(t) },
-    { name: 'vivo浏览器', url: 'vivobrowser://web?target=' + encodeURIComponent(t) },
-    { name: '360浏览器', url: 'qihoobrowser://' + t.replace(/^https?:\/\//, '') }
-  ];
-
-  var idx = 0;
-  function fire(){
-    if (idx >= schemes.length) {
-      document.getElementById('status').textContent = '❌ 所有scheme已尝试';
-      return;
-    }
-    var cur = schemes[idx];
-    document.getElementById('status').textContent = '尝试 ' + cur.name + ' (' + (idx+1) + '/' + schemes.length + ')…';
-    try { window.location.href = cur.url; } catch(e){}
-    idx++;
-    setTimeout(fire, 800);
+  // 核心方案:QQ 官方 JSBridge,target:2 = 外部浏览器打开
+  function openExternal(){
+    if (!isQQ && !isWx) { window.location.href = t; return true; }
+    try {
+      if (window.mqq && mqq.ui && mqq.ui.openUrl) {
+        mqq.ui.openUrl({ target: 2, url: t });
+        document.getElementById('status').textContent = '✅ 已调用系统浏览器';
+        return true;
+      }
+    } catch(e){}
+    return false;
   }
 
-  function fireQQ(){
-    if (!inQQ && !inWx) { window.location.href = t; return; }
-    if (!isAndroid) { return; }
-    fire();
+  // 兜底方案:浏览器 scheme 轮询(部分机型可能有效)
+  var schemes = [
+    'mttbrowser://url=' + encodeURIComponent(t),
+    'ucbrowser://' + t.replace(/^https?:\/\//, ''),
+    'quark://browser?target=' + encodeURIComponent(t),
+    'mibrowser:' + t,
+    'googlechrome://browse?url=' + encodeURIComponent(t)
+  ];
+  var idx = 0;
+  function fireScheme(){
+    if (idx >= schemes.length) {
+      document.getElementById('status').textContent = '请点右上角 ⋯ → 在浏览器打开';
+      return;
+    }
+    try { window.location.href = schemes[idx]; } catch(e){}
+    idx++;
+    setTimeout(fireScheme, 600);
   }
 
   document.getElementById('tryBtn').onclick = function(){
-    idx = 0;
-    fireQQ();
+    if (!openExternal()) { idx = 0; fireScheme(); }
   };
 
   document.getElementById('copyBtn').onclick = function(){
     var ta = document.createElement('textarea');
     ta.value = t;
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    ta.style.position='fixed'; ta.style.opacity='0';
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); document.getElementById('ok').style.display = 'block'; } catch(e){}
+    try { document.execCommand('copy'); this.textContent = '✅ 已复制,去浏览器粘贴'; } catch(e){}
     document.body.removeChild(ta);
   };
 
-  setTimeout(fireQQ, 400);
+  // 自动执行:QQ/微信内 → 官方 JSBridge;其他环境 → 直接跳
+  setTimeout(function(){
+    if (isQQ || isWx) {
+      if (!openExternal()) { setTimeout(fireScheme, 500); }
+    } else {
+      window.location.href = t;
+    }
+  }, 400);
 })();
 </script>
 </body>
